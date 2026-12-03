@@ -27,7 +27,7 @@ This is a small, single-instance app for low-volume advisor workflows. It is not
 
 ### Operational limitations and sensible next steps
 
-- SQLite and a Docker volume are suitable for a simple, single-instance installation. Running multiple app instances against separate local SQLite files would split user and site data. A persistent shared database such as PostgreSQL, plus database migrations, is needed before scaling or using a serverless deployment for real data.
+- SQLite and a Docker volume are suitable for a simple, single-instance installation. For multiple instances or serverless deployments, configure a persistent shared PostgreSQL database using `DATABASE_URL`; local SQLite files are not shared between instances. Schema migrations are still needed before future schema changes.
 - Authentication throttling is stored in process memory, is not shared across instances, and does not expire after a failed attempt. A successful authentication action or backend restart clears that action's counter. A production-ready deployment should use a shared, time-windowed limiter.
 - There are no organization/team roles, invitations, audit log, or administrator workflows.
 - The app has focused unit and API tests but no load, accessibility, browser end-to-end, or production monitoring suite.
@@ -90,6 +90,12 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173). The Vite development server proxies `/api` requests to the backend on port 8000. Local SQLite data is stored at `backend/data/solar.db`.
 
+## Use a persistent database on Vercel
+
+The backend supports Neon PostgreSQL through `DATABASE_URL`. In Vercel, add the **pooled** Neon connection URL as the `DATABASE_URL` environment variable for the backend service, then redeploy. The app selects psycopg 3 for standard `postgresql://` Neon URLs. Keep `SESSION_HASH_KEY` set to a unique random secret and `COOKIE_SECURE=true` for HTTPS. When `DATABASE_URL` is configured, it takes precedence over `DATABASE_PATH`.
+
+The previous SQLite database on Vercel's temporary filesystem is not copied automatically and may already be unavailable. A new Neon database starts empty, so create a new advisor account and site after deploying. Do not put database credentials in source control.
+
 ## Run the tests
 
 From the repository root:
@@ -114,7 +120,7 @@ backend/
     auth.py                 Passwords, cookie sessions, CSRF, and auth throttling
     battery.py              Quarter-hour household/battery energy simulation
     config.py               Environment-based application settings
-    database.py             SQLite engine, sessions, and startup initialization
+    database.py             SQLite/PostgreSQL engines, sessions, and startup initialization
     models.py               SQLAlchemy database tables
     pvgis.py                Server-side PVGIS requests and response validation
     schemas.py              API input validation and serialization
@@ -139,7 +145,7 @@ Dockerfile                  Builds the frontend and packages the backend
 
 1. The React single-page app calls the FastAPI backend using same-origin `/api/...` requests. In local development, Vite proxies these requests; the Docker image serves the built frontend and API from one origin.
 2. FastAPI validates inputs, checks the advisor's session and CSRF token where needed, and scopes site operations to the signed-in advisor.
-3. Site and session records and the standard consumption profile are stored in SQLite. On startup, the backend creates tables and idempotently seeds the bundled profile.
+3. Site and session records and the standard consumption profile are stored in SQLite by default, or in PostgreSQL when `DATABASE_URL` is configured. On startup, the backend creates tables and idempotently seeds the bundled profile.
 4. Production estimates call the European Commission's [PVGIS v5.3 API](https://re.jrc.ec.europa.eu/api/v5_3) from the backend. Requests use the site's latitude, longitude, and panel capacity, 14% system losses, and optimal angles.
 5. For battery estimates, the advisor provides annual household use and battery capacity. The backend distributes annual use across the normalized `E1A_AZI` consumption (`A`) factors, converts hourly PVGIS production to quarter-hour intervals, and calculates direct solar use, charging, discharging, grid imports, and exports for each scenario.
 

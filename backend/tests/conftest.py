@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 test_db_dir = Path(tempfile.mkdtemp(prefix="praeter-solar-tests-"))
 os.environ["DATABASE_PATH"] = str(test_db_dir / "solar-test.db")
+os.environ["DATABASE_URL"] = ""
 os.environ["COOKIE_SECURE"] = "false"
 os.environ["SESSION_TTL_SECONDS"] = "3600"
 os.environ["SESSION_HASH_KEY"] = secrets.token_hex(32)

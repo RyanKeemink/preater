@@ -63,8 +63,21 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (response.status === 204) return undefined as T;
   const body: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const data = body as { message?: string; fieldErrors?: Record<string, string> };
-    const error = new Error(data.message ?? "The request could not be completed") as ApiError;
+    const data =
+      typeof body === "object" && body !== null
+        ? (body as {
+            message?: unknown;
+            detail?: unknown;
+            fieldErrors?: Record<string, string>;
+          })
+        : {};
+    const message =
+      typeof data.message === "string"
+        ? data.message
+        : typeof data.detail === "string"
+          ? data.detail
+          : "The request could not be completed";
+    const error = new Error(message) as ApiError;
     error.fieldErrors = data.fieldErrors;
     throw error;
   }

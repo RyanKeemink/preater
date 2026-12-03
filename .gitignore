@@ -12,3 +12,4 @@ backend/data/solar.db
 .env
 .env.*
 !.env.example
+.neon

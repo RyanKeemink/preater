@@ -1,23 +1,41 @@
 from collections.abc import Generator
 
 from sqlalchemy import create_engine, event
+from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import PROJECT_ROOT, settings
 from app.models import Base
 
-database_path = settings.database_path
-if not database_path.is_absolute():
-    database_path = PROJECT_ROOT / database_path
-database_path = database_path.resolve()
-database_path.parent.mkdir(parents=True, exist_ok=True)
-engine = create_engine(
-    f"sqlite:///{database_path.as_posix()}",
-    connect_args={"check_same_thread": False},
-)
+
+def _normalize_database_url(database_url: str) -> URL:
+    """Select psycopg 3 for standard PostgreSQL URLs such as Neon connection strings."""
+    url = make_url(database_url)
+    if url.drivername in {"postgres", "postgresql"}:
+        url = url.set(drivername="postgresql+psycopg")
+    return url
 
 
-@event.listens_for(engine, "connect")
+if settings.database_url:
+    engine = create_engine(
+        _normalize_database_url(settings.database_url),
+        pool_pre_ping=True,
+        pool_size=1,
+        max_overflow=0,
+        pool_recycle=300,
+    )
+else:
+    database_path = settings.database_path
+    if not database_path.is_absolute():
+        database_path = PROJECT_ROOT / database_path
+    database_path = database_path.resolve()
+    database_path.parent.mkdir(parents=True, exist_ok=True)
+    engine = create_engine(
+        f"sqlite:///{database_path.as_posix()}",
+        connect_args={"check_same_thread": False},
+    )
+
+
 def enable_sqlite_foreign_keys(connection, _record) -> None:
     """Enable SQLite foreign-key enforcement for each new connection.
 
@@ -28,6 +46,10 @@ def enable_sqlite_foreign_keys(connection, _record) -> None:
     cursor = connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
+
+
+if engine.dialect.name == "sqlite":
+    event.listen(engine, "connect", enable_sqlite_foreign_keys)
 
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
