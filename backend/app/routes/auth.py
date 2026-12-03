@@ -4,7 +4,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as OrmSession
 
 from app.auth import (
-    DUMMY_PASSWORD_HASH,
     AuthContext,
     allow_auth_attempt,
     clear_session_cookie,
@@ -85,9 +84,11 @@ def login(
 
     email = str(payload.email).strip().lower()
     user = db.scalar(select(User).where(User.email == email))
-    password_hash = user.password_hash if user else DUMMY_PASSWORD_HASH
+    if user is None:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    password_hash = user.password_hash
     valid_password = verify_password(payload.password, password_hash)
-    if user is None or not valid_password:
+    if not valid_password:
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
     raw_session, csrf_token, _session = create_session(db, user)

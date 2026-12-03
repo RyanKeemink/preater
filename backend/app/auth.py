@@ -23,7 +23,6 @@ from app.models import Session, User
 SESSION_COOKIE_NAME = "solar_session"
 SESSION_HASH_KEY: SecretStr = settings.session_hash_key
 PASSWORD_HASHER = PasswordHash.recommended()
-DUMMY_PASSWORD_HASH = PASSWORD_HASHER.hash("not-a-real-user-password")
 _rate_lock = threading.Lock()
 _rate_attempts: dict[tuple[str, str], int] = {}
 
