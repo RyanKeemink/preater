@@ -1,0 +1,1 @@
+"""Praeter Solar Sites application."""

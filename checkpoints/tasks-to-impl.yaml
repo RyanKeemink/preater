@@ -1,0 +1,361 @@
+# Tasks-to-Implementation Traceability Checkpoint
+metadata:
+  generated: "2026-12-02"
+  source_tasks: "plan.md (inline tasks T001-T031)"
+  last_updated: "2026-12-02"
+
+summary:
+  total_tasks: 31
+  completed_tasks: 31
+  in_progress_tasks: 0
+  pending_tasks: 0
+  completion_percentage: 100.0
+
+tasks:
+  - task_id: "T001"
+    description: "Create the backend/frontend layout and root configuration."
+    status: "completed"
+    implementation:
+      files_changed: [".gitignore", "backend/app/", "backend/tests/", "frontend/src/", "Dockerfile"]
+    verification:
+      build_passed: true
+      test_results: {command: "Project structure and builds", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "Python and TypeScript project structure established."
+  - task_id: "T002"
+    description: "Add Python dependency and test configuration."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/pyproject.toml"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m ruff check backend", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "FastAPI, SQLAlchemy, Pydantic, Argon2, pytest, and Ruff configured."
+  - task_id: "T003"
+    description: "Add frontend scripts and TypeScript configuration."
+    status: "completed"
+    implementation:
+      files_changed: ["frontend/package.json", "frontend/package-lock.json", "frontend/tsconfig.json", "frontend/vite.config.ts"]
+    verification:
+      build_passed: true
+      test_results: {command: "npm test; npm run build", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "Vitest upgraded to 4.1.12 to remediate npm audit findings; audit now clean."
+  - task_id: "T004"
+    description: "Implement relational and standard-profile models."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/app/models.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests/test_database.py", passed: 2, failed: 0, skipped: 0, failures: []}
+      notes: "Includes owner relations, unique email/session constraints, and ordered profile intervals."
+  - task_id: "T005"
+    description: "Implement database lifecycle and profile seeding."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/app/database.py", "backend/app/seed_profiles.py", "backend/data/standard-profile-2026.csv"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests/test_database.py", passed: 2, failed: 0, skipped: 0, failures: []}
+      notes: "Transactional, idempotent seed stores both directions, normalized factors, metadata, source hash, and 35,040 intervals."
+  - task_id: "T006"
+    description: "Test profile import, normalization, idempotency, and DST ordering."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/tests/test_database.py", "backend/tests/conftest.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests/test_database.py", passed: 2, failed: 0, skipped: 0, failures: []}
+      notes: "Confirms repeated autumn clock labels remain distinct ordered intervals."
+  - task_id: "T007"
+    description: "Define camelCase request and response schemas."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/app/schemas.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests", passed: 18, failed: 0, skipped: 0, failures: []}
+      notes: "Site validation enforces coordinate and capacity bounds and maps API aliases."
+  - task_id: "T008"
+    description: "Implement shared error handling and field-level validation responses."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/app/main.py", "backend/tests/test_auth.py", "backend/tests/test_sites.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests", passed: 18, failed: 0, skipped: 0, failures: []}
+      notes: "Validation failures return fieldErrors; API failures return readable messages."
+  - task_id: "T009"
+    description: "Implement password, session, expiry, throttling, and CSRF services."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/app/auth.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests/test_auth.py", passed: 5, failed: 0, skipped: 0, failures: []}
+      notes: "Argon2id hashes, opaque cookie sessions, hashed token storage, CSRF, expiration, and rate limits."
+  - task_id: "T010"
+    description: "Implement register, login, logout, and current-user routes."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/app/routes/auth.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests/test_auth.py", passed: 5, failed: 0, skipped: 0, failures: []}
+      notes: "Exact API paths, cookie flags, response fields, and logout revocation verified."
+  - task_id: "T011"
+    description: "Test account and session flows."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/tests/test_auth.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests/test_auth.py", passed: 5, failed: 0, skipped: 0, failures: []}
+      notes: "Covers duplicate accounts, generic credential errors, throttling, CSRF, and sessions."
+  - task_id: "T012"
+    description: "Implement owner-scoped site CRUD endpoints."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/app/routes/sites.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests/test_sites.py", passed: 3, failed: 0, skipped: 0, failures: []}
+      notes: "Every lookup/mutation is constrained by both site id and authenticated owner id."
+  - task_id: "T013"
+    description: "Test site CRUD, validation, and advisor isolation."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/tests/test_sites.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests/test_sites.py", passed: 3, failed: 0, skipped: 0, failures: []}
+      notes: "Covers SQL-shaped strings, optional roof area, and cross-account 404 behavior."
+  - task_id: "T014"
+    description: "Implement PVGIS v5.3 client and response parsing."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/app/pvgis.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests/test_production.py", passed: 4, failed: 0, skipped: 0, failures: []}
+      notes: "Fixed upstream host, bounded timeout, strict monthly response shape, and hourly validation."
+  - task_id: "T015"
+    description: "Implement the owner-checked production endpoint."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/app/routes/production.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "Mocked route test and live PVGIS browser probe", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "No-data errors are distinct; a live sample returned yearly and 12 monthly values."
+  - task_id: "T016"
+    description: "Test PVGIS response parsing and failure cases."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/tests/test_production.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests/test_production.py", passed: 4, failed: 0, skipped: 0, failures: []}
+      notes: "Includes mocked response parsing and no-data endpoint behavior."
+  - task_id: "T017"
+    description: "Fetch and validate hourly 2023 PVGIS series."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/app/pvgis.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "Live PVGIS battery estimate probe", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "A live seriescalc request returned and processed 8,760 hourly records."
+  - task_id: "T018"
+    description: "Implement quarter-hour battery dispatch with normalized A factors."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/app/battery.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests/test_battery.py", passed: 4, failed: 0, skipped: 0, failures: []}
+      notes: "Includes direct use, efficiency losses, capacity, grid import, and energy bounds."
+  - task_id: "T019"
+    description: "Implement owner-checked battery estimate endpoint."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/app/routes/battery.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests/test_battery.py", passed: 4, failed: 0, skipped: 0, failures: []}
+      notes: "Validates query values and returns the specified before/after estimate."
+  - task_id: "T020"
+    description: "Test battery estimates and bounds."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/tests/test_battery.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "python -m pytest backend/tests/test_battery.py", passed: 4, failed: 0, skipped: 0, failures: []}
+      notes: "Unit and endpoint tests cover no solar, zero capacity, efficiency, and response shape."
+  - task_id: "T021"
+    description: "Implement Praeter theme and responsive application shell."
+    status: "completed"
+    implementation:
+      files_changed: ["frontend/src/styles/brand.css", "frontend/src/App.tsx", "frontend/src/main.tsx", "frontend/index.html", "frontend/public/brand/"]
+    verification:
+      build_passed: true
+      test_results: {command: "npm run build; browser visual check", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "Uses local official logo/icons and responsive Praeter blue/green styling."
+  - task_id: "T022"
+    description: "Implement typed API helper and account/session experience."
+    status: "completed"
+    implementation:
+      files_changed: ["frontend/src/api.ts", "frontend/src/features/auth/LoginPage.tsx", "frontend/src/App.tsx"]
+    verification:
+      build_passed: true
+      test_results: {command: "npm test; browser registration/login/logout check", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "Uses same-origin cookie requests and CSRF header with a tab-scoped token."
+  - task_id: "T023"
+    description: "Implement site list, add/edit/delete forms, and detail navigation."
+    status: "completed"
+    implementation:
+      files_changed: ["frontend/src/features/sites/SiteList.tsx", "frontend/src/features/sites/SiteForm.tsx", "frontend/src/features/sites/SiteDetail.tsx"]
+    verification:
+      build_passed: true
+      test_results: {command: "Browser smoke test for create/edit/delete", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "CRUD was exercised in the running app."
+  - task_id: "T024"
+    description: "Present backend field-validation errors in site forms."
+    status: "completed"
+    implementation:
+      files_changed: ["frontend/src/features/sites/SiteForm.tsx", "frontend/src/api.ts"]
+    verification:
+      build_passed: true
+      test_results: {command: "npm run build", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "Displays global and field-specific API errors accessibly."
+  - task_id: "T025"
+    description: "Display annual and monthly production estimates."
+    status: "completed"
+    implementation:
+      files_changed: ["frontend/src/features/sites/SiteDetail.tsx", "frontend/src/api.ts"]
+    verification:
+      build_passed: true
+      test_results: {command: "Live PVGIS production browser check", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "Rendered 5,341 kWh annual estimate and all 12 months for the smoke site."
+  - task_id: "T026"
+    description: "Display battery estimate inputs and comparison."
+    status: "completed"
+    implementation:
+      files_changed: ["frontend/src/features/sites/SiteDetail.tsx", "frontend/src/api.ts"]
+    verification:
+      build_passed: true
+      test_results: {command: "Live PVGIS battery browser check", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "Rendered self-use before/after and incremental battery benefit."
+  - task_id: "T027"
+    description: "Implement loading and upstream error states."
+    status: "completed"
+    implementation:
+      files_changed: ["frontend/src/App.tsx", "frontend/src/features/sites/SiteList.tsx", "frontend/src/features/sites/SiteDetail.tsx", "frontend/src/features/auth/LoginPage.tsx"]
+    verification:
+      build_passed: true
+      test_results: {command: "npm test; npm run build", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "Authentication, site loading, PVGIS errors, and battery errors have visible UI states."
+  - task_id: "T028"
+    description: "Serve the built SPA and static assets without shadowing API routes."
+    status: "completed"
+    implementation:
+      files_changed: ["backend/app/main.py"]
+    verification:
+      build_passed: true
+      test_results: {command: "Local Uvicorn GET / and unknown /api route checks", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "API not-found handling precedes the optional static frontend mount."
+  - task_id: "T029"
+    description: "Add the root multi-stage Dockerfile."
+    status: "completed"
+    implementation:
+      files_changed: ["Dockerfile", ".dockerignore"]
+    verification:
+      build_passed: true
+      test_results: {command: "docker build -t solar .; docker run -d --name praeter-solar -p 8000:8000 -v solar-data:/app/data solar", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "Image built successfully and container is running on port 8000 with persistent named volume solar-data."
+  - task_id: "T030"
+    description: "Document run instructions, stack, security, PVGIS, profile, battery, and data assumptions."
+    status: "completed"
+    implementation:
+      files_changed: ["README.md"]
+    verification:
+      build_passed: true
+      test_results: {command: "Documentation review", passed: 1, failed: 0, skipped: 0, failures: []}
+      notes: "Documents the 2025 profile application year and 2026 intervals ending at the 2027 boundary."
+  - task_id: "T031"
+    description: "Run tests/builds and verify Docker startup on port 8000."
+    status: "completed"
+    implementation:
+      files_changed: []
+    verification:
+      build_passed: true
+      test_results: {command: "pytest, Ruff, npm test/build, browser/API smoke, docker build/run, GET / and GET /api/me", passed: 6, failed: 0, skipped: 0, failures: []}
+      notes: "Docker image build/run passed. Container is running and web/API probes succeeded."
+
+pending_tasks: []
+
+untracked_changes: []
+
+traceability_chain:
+  - chain_id: "REQ-001"
+    requirement: "Advisor accounts and secure sessions"
+    plan_phase: "Phase-3 and Phase-7"
+    plan_item: "3.1, 7.1"
+    tasks: ["T009", "T010", "T011", "T022"]
+    files: ["backend/app/auth.py", "backend/app/routes/auth.py", "frontend/src/features/auth/LoginPage.tsx", "frontend/src/api.ts", "backend/tests/test_auth.py"]
+    status: "complete"
+  - chain_id: "REQ-002"
+    requirement: "Owner-scoped site CRUD"
+    plan_phase: "Phase-2, Phase-4, Phase-7"
+    plan_item: "2.1, 2.2, 4.1, 7.2"
+    tasks: ["T004", "T007", "T008", "T012", "T013", "T023", "T024"]
+    files: ["backend/app/models.py", "backend/app/schemas.py", "backend/app/routes/sites.py", "frontend/src/features/sites/"]
+    status: "complete"
+  - chain_id: "REQ-003"
+    requirement: "PVGIS annual and monthly production estimates"
+    plan_phase: "Phase-5 and Phase-7"
+    plan_item: "5.1, 7.3"
+    tasks: ["T014", "T015", "T016", "T025", "T027"]
+    files: ["backend/app/pvgis.py", "backend/app/routes/production.py", "frontend/src/features/sites/SiteDetail.tsx", "backend/tests/test_production.py"]
+    status: "complete"
+  - chain_id: "REQ-004"
+    requirement: "Battery self-use estimates with stored standard profile"
+    plan_phase: "Phase-2, Phase-6, Phase-7"
+    plan_item: "2.3, 6.1, 7.3"
+    tasks: ["T004", "T005", "T006", "T017", "T018", "T019", "T020", "T026"]
+    files: ["backend/app/seed_profiles.py", "backend/app/battery.py", "backend/app/routes/battery.py", "frontend/src/features/sites/SiteDetail.tsx"]
+    status: "complete"
+  - chain_id: "REQ-005"
+    requirement: "Exact API contract and backend-only PVGIS access"
+    plan_phase: "Phase-1 through Phase-8"
+    plan_item: "1.1, 2.2, 3.1, 4.1, 5.1, 6.1, 7.1, 7.2, 7.3, 8.1"
+    tasks: ["T001", "T007", "T010", "T012", "T015", "T019", "T022", "T023", "T025", "T026", "T028"]
+    files: ["backend/app/", "frontend/src/api.ts"]
+    status: "complete"
+  - chain_id: "REQ-006"
+    requirement: "Root Docker startup and run documentation"
+    plan_phase: "Phase-1 and Phase-8"
+    plan_item: "1.1, 8.1"
+    tasks: ["T001", "T029", "T030", "T031"]
+    files: ["Dockerfile", "README.md"]
+    status: "complete"
+  - chain_id: "REQ-007"
+    requirement: "Import and use standard-profile A factors"
+    plan_phase: "Phase-2, Phase-6, Phase-8"
+    plan_item: "2.1, 2.3, 6.1, 8.1"
+    tasks: ["T004", "T005", "T006", "T018", "T019", "T020", "T030"]
+    files: ["backend/data/standard-profile-2026.csv", "backend/app/seed_profiles.py", "backend/app/battery.py", "README.md"]
+    status: "complete"
+  - chain_id: "REQ-008"
+    requirement: "Praeter-styled responsive UI and local brand assets"
+    plan_phase: "Phase-1, Phase-7, Phase-8"
+    plan_item: "1.1, 7.1, 7.2, 7.3, 8.1"
+    tasks: ["T001", "T021", "T022", "T023", "T024", "T025", "T026", "T027", "T030"]
+    files: ["frontend/src/styles/brand.css", "frontend/src/App.tsx", "frontend/public/brand/", "README.md"]
+    status: "complete"
+
+validation:
+  passed: true
+  errors: []
+  warnings: []
+  blocking_issues: []
