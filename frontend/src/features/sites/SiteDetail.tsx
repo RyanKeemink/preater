@@ -13,8 +13,8 @@ export function SiteDetail() {
   const [production, setProduction] = useState<ProductionEstimate | null>(null);
   const [pageError, setPageError] = useState("");
   const [editing, setEditing] = useState(false);
-  const [capacity, setCapacity] = useState(8);
-  const [annualUse, setAnnualUse] = useState(4200);
+  const [capacity, setCapacity] = useState(0);
+  const [annualUse, setAnnualUse] = useState(0);
   const [battery, setBattery] = useState<BatteryEstimate | null>(null);
   const [batteryError, setBatteryError] = useState("");
   const [batteryLoading, setBatteryLoading] = useState(false);

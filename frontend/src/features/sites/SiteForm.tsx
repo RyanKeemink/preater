@@ -11,10 +11,10 @@ type Props = {
 const emptyValues: SiteInput = {
   clientName: "",
   address: "",
-  latitude: 52.08,
-  longitude: 4.31,
+  latitude: 0,
+  longitude: 0,
   roofAreaM2: null,
-  peakKwp: 5,
+  peakKwp: 0,
 };
 
 export function SiteForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
