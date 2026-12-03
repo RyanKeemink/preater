@@ -21,6 +21,14 @@ docker run --rm --env-file .env -e DATABASE_PATH=/app/data/solar.db -p 8000:8000
 
 The application requires `DATABASE_PATH`, `SESSION_HASH_KEY`, `SESSION_TTL_SECONDS`, and `COOKIE_SECURE`. It fails startup with a configuration validation error if any are missing or invalid. Local Python runs load these from the root `.env`; copy `.env.example` and create a private key with `python -c "import secrets; print(secrets.token_hex(32))"`. Keep `.env` out of source control and container images. Set `COOKIE_SECURE=true` when using HTTPS; keep it `false` for local HTTP.
 
+## Vercel services
+
+The root `vercel.json` defines two services: a FastAPI `backend` rooted at `backend/` and a Vite `frontend` rooted at `frontend/`. Public requests to `/api` and `/api/*` go to the backend; all other paths go to the frontend. The frontend calls the API through same-origin `/api/...` URLs, so no service binding is needed.
+
+Configure `SESSION_HASH_KEY`, `SESSION_TTL_SECONDS`, `COOKIE_SECURE=true`, and `DATABASE_PATH` as Vercel project environment variables. **Do not deploy with the current SQLite database for persistent user data:** Vercel function filesystems are not a durable, shared database, and this application currently supports only SQLite file paths. A persistent external database and corresponding application database support are required before using this deployment for real accounts or sites.
+
+Run `vercel dev` from the repository root to test the services locally. Vercel services are currently in Beta.
+
 ## Local development
 
 Requirements: Python 3.10+ and Node.js 22+.
