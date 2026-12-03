@@ -45,21 +45,28 @@ docker build -t solar .
 docker run -p 8000:8000 solar
 ```
 
-Open [http://localhost:8000](http://localhost:8000). The container defaults to SQLite at `/app/data/solar.db`, an eight-hour session lifetime, and a non-secure cookie suitable for local HTTP. If you remove the container, its writable filesystem (including the database and generated session key) is removed too.
+Open [http://localhost:8000](http://localhost:8000). The Docker image supplies development defaults for SQLite at `/app/data/solar.db`, an eight-hour session lifetime, and a non-secure cookie suitable for local HTTP. **The baked-in session key is a public dummy value for local development and the assignment demo only. Never use it for production or a shared deployment.**
 
-To preserve the database and generated session key when replacing the container, mount a named volume:
+If you remove the container, its writable filesystem (including the database) is removed too. To preserve the database when replacing the container, mount a named volume:
 
-```sh
+```powershell
 docker run --rm --name praeter-solar -p 8000:8000 -v solar-data:/app/data solar
 ```
 
-Stop the app with Ctrl+C. The entrypoint generates a random session key on first launch and stores it in `/app/data/.session_hash_key`; an existing `SESSION_HASH_KEY` supplied at runtime takes precedence. Set `COOKIE_SECURE=true` when serving the app over HTTPS. For custom local settings, copy `.env.example` to `.env`, replace its sample key, and pass it with `--env-file .env`.
+Stop the app with Ctrl+C. For any real or shared deployment, override `SESSION_HASH_KEY` with a unique random value, set `COOKIE_SECURE=true` behind HTTPS, and use appropriate persistent database and rate-limiting infrastructure. For custom local settings, copy `.env.example` to `.env`, replace its sample key, and pass it with `--env-file .env`.
 
 ## Run locally
 
 Requirements: Python 3.10+ and Node.js 22+.
 
-Create `.env` as described in the Docker section, then install the backend and frontend dependencies from the repository root:
+For local Python runs, create `.env` from the template and replace `SESSION_HASH_KEY` with a random value:
+
+```powershell
+Copy-Item .env.example .env
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Paste the generated value into `.env`. Then install the backend and frontend dependencies from the repository root:
 
 ```powershell
 python -m pip install -e "backend[dev]"
