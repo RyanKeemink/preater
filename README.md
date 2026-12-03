@@ -1,110 +1,139 @@
 # Praeter Solar Sites
 
-A single-origin application for Praeter advisors to manage client solar sites, view PVGIS production estimates, and compare household self-consumption with and without a home battery.
+## Purpose
+
+Praeter advisors visit clients to estimate how much electricity solar panels could produce on their roofs. This app helps an advisor record a client's site, view estimated yearly and monthly solar production, and compare the client's estimated solar self-use with and without a home battery.
+
+## Features
+
+- Create an advisor account, sign in, and sign out.
+- Add, view, edit, and delete client sites. A site stores the client name, address, latitude, longitude, roof area, and panel capacity in kWp.
+- View estimated yearly and monthly solar production for a site.
+- Enter estimated annual household electricity use and a battery capacity in kWh, then compare scenarios with and without that battery.
+- Review direct solar use, battery charge and discharge, total solar used on site, grid imports and exports, self-consumption and self-sufficiency percentages, and the estimated additional solar use from the battery.
+- Keep each advisor's site records private to that advisor.
+
+## Scope, operating size, and limitations
+
+This is a small, single-instance app for low-volume advisor workflows. It is not load-tested or designed as a high-availability, multi-region service, and its maximum supported number of users or sites has not been measured.
+
+### Current scope and assumptions
+
+- PVGIS supplies yearly and monthly production estimates using the site's coordinates and panel capacity. The entered roof area is stored but is not used to calculate production; roof geometry, shading, panel orientation, and obstructions are not modeled.
+- PVGIS does not provide household consumption. The advisor enters annual electricity use, which the app distributes across the official 2026 `E1A_AZI` quarter-hour consumption profile. This is a representative standard profile, not the client's measured interval data.
+- The battery simulation uses PVGIS hourly production data for 2023 and the 2026 household profile. It assumes an initially empty battery, 95% charge efficiency, 95% discharge efficiency, and no battery power limit. These are planning estimates, not measured outcomes or guarantees.
+- The estimate does not include electricity tariffs, bill savings, payback, battery degradation, inverter limits, or optimized control strategies. It does not model charging the battery from the grid.
+- Standard-profile data is bundled with the app and seeded into SQLite at startup. The profile is currently fixed to the 2026 source data and must be deliberately updated when a newer profile is adopted.
+
+### Operational limitations and sensible next steps
+
+- SQLite and a Docker volume are suitable for a simple, single-instance installation. Running multiple app instances against separate local SQLite files would split user and site data. A persistent shared database such as PostgreSQL, plus database migrations, is needed before scaling or using a serverless deployment for real data.
+- Authentication throttling is stored in process memory, is not shared across instances, and does not expire after a failed attempt. A successful authentication action or backend restart clears that action's counter. A production-ready deployment should use a shared, time-windowed limiter.
+- There are no organization/team roles, invitations, audit log, or administrator workflows.
+- The app has focused unit and API tests but no load, accessibility, browser end-to-end, or production monitoring suite.
+
+With more time, priorities would be persistent database support and schema migrations, reliable shared rate limiting, load and browser-level testing, measured household interval data, and more detailed battery and financial modeling.
 
 ## Run with Docker
 
-From the repository root:
+Requirements: Docker Desktop or another Docker installation.
+
+From the repository root, build and run the complete application:
 
 ```sh
-cp .env.example .env
-# Replace SESSION_HASH_KEY with a random value before starting.
 docker build -t solar .
-docker run --rm --env-file .env -e DATABASE_PATH=/app/data/solar.db -p 8000:8000 -v solar-data:/app/data solar
+docker run -p 8000:8000 solar
 ```
 
-Open [http://localhost:8000](http://localhost:8000), register an advisor account, and add a site. The container stores SQLite data at `/app/data/solar.db`. To persist it across container replacement, mount a volume:
+Open [http://localhost:8000](http://localhost:8000). The container defaults to SQLite at `/app/data/solar.db`, an eight-hour session lifetime, and a non-secure cookie suitable for local HTTP. If you remove the container, its writable filesystem (including the database and generated session key) is removed too.
+
+To preserve the database and generated session key when replacing the container, mount a named volume:
 
 ```sh
-docker run --rm --env-file .env -e DATABASE_PATH=/app/data/solar.db -p 8000:8000 -v solar-data:/app/data solar
+docker run --rm --name praeter-solar -p 8000:8000 -v solar-data:/app/data solar
 ```
 
-The application requires `DATABASE_PATH`, `SESSION_HASH_KEY`, `SESSION_TTL_SECONDS`, and `COOKIE_SECURE`. It fails startup with a configuration validation error if any are missing or invalid. Local Python runs load these from the root `.env`; copy `.env.example` and create a private key with `python -c "import secrets; print(secrets.token_hex(32))"`. Keep `.env` out of source control and container images. Set `COOKIE_SECURE=true` when using HTTPS; keep it `false` for local HTTP.
+Stop the app with Ctrl+C. The entrypoint generates a random session key on first launch and stores it in `/app/data/.session_hash_key`; an existing `SESSION_HASH_KEY` supplied at runtime takes precedence. Set `COOKIE_SECURE=true` when serving the app over HTTPS. For custom local settings, copy `.env.example` to `.env`, replace its sample key, and pass it with `--env-file .env`.
 
-## Vercel services
-
-The root `vercel.json` defines two services: a FastAPI `backend` rooted at `backend/` and a Vite `frontend` rooted at `frontend/`. Public requests to `/api` and `/api/*` go to the backend; all other paths go to the frontend. The frontend calls the API through same-origin `/api/...` URLs, so no service binding is needed.
-
-Configure `SESSION_HASH_KEY`, `SESSION_TTL_SECONDS`, `COOKIE_SECURE=true`, and `DATABASE_PATH` as Vercel project environment variables. **Do not deploy with the current SQLite database for persistent user data:** Vercel function filesystems are not a durable, shared database, and this application currently supports only SQLite file paths. A persistent external database and corresponding application database support are required before using this deployment for real accounts or sites.
-
-Run `vercel dev` from the repository root to test the services locally. Vercel services are currently in Beta.
-
-## Local development
+## Run locally
 
 Requirements: Python 3.10+ and Node.js 22+.
 
-Install dependencies:
+Create `.env` as described in the Docker section, then install the backend and frontend dependencies from the repository root:
 
 ```powershell
-Copy-Item .env.example .env
-# Replace SESSION_HASH_KEY with a generated random value before starting.
 python -m pip install -e "backend[dev]"
-cd frontend
+Push-Location frontend
 npm ci
+Pop-Location
 ```
 
-Run the API from the repository root:
+Run the backend in one PowerShell terminal from the repository root:
 
 ```powershell
 uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
 ```
 
-Run the frontend dev server separately with `npm run dev` from `frontend/`. The Vite server is for UI development; the Docker image serves the production build and API together on port 8000.
+Run the frontend in a second terminal:
 
-## Design and implementation choices
+```powershell
+Set-Location frontend
+npm run dev
+```
 
-- **Backend:** Python 3.12 in Docker, FastAPI, Pydantic, SQLAlchemy, and SQLite. FastAPI/Pydantic provide typed validation and a small API surface; SQLite avoids an additional service and fits the one-container assessment requirement. SQLAlchemy keeps queries parameterized and owner-scoped.
-- **Frontend:** React, TypeScript, and Vite. The single-page app uses same-origin API requests and local Praeter assets.
-- **Praeter styling:** white spacious surfaces, blue headings and links, green primary actions, charcoal text, restrained borders, and responsive advisor screens. Official logo and icon assets are local in `frontend/public/brand/`; source pages are [praeter.nl](https://praeter.nl/), [logo](https://praeter.nl/images/brand/logo-praeter-300.webp), and [favicon resources](https://praeter.nl/favicon.ico). Brand typography uses Basic/Karla font stacks with system fallbacks; font files are not bundled.
-- **Sessions:** opaque random server-side sessions are represented in SQLite only by HMAC-SHA256 token hashes keyed by the required `SESSION_HASH_KEY`. The browser receives an HttpOnly, SameSite=Lax cookie. Register/login return a CSRF token, required in `X-CSRF-Token` for mutations; the SPA keeps it in tab-scoped `sessionStorage` so a page refresh in the same tab can continue safely. Set `COOKIE_SECURE=true` when serving over HTTPS.
-- **Security:** passwords are hashed with Argon2id; invalid login responses are generic and authentication attempts are throttled. Pydantic validates input, SQLAlchemy binds values, and every site query is scoped to the authenticated owner. Other advisors' site IDs return 404. React renders user strings as text. PVGIS is called only from Python at a fixed host with a bounded timeout. The API sets `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers. The application does not enable cross-origin access.
+Open [http://localhost:5173](http://localhost:5173). The Vite development server proxies `/api` requests to the backend on port 8000. Local SQLite data is stored at `backend/data/solar.db`.
 
-## API
+## Run the tests
 
-The JSON contract follows the supplied appendix (`camelCase` fields):
-
-- `POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/me`
-- `GET /api/sites`, `POST /api/sites`, `GET /api/sites/{id}`, `PUT /api/sites/{id}`, `DELETE /api/sites/{id}`
-- `GET /api/sites/{id}/production`
-- `GET /api/sites/{id}/battery?capacityKwh=8&annualUseKwh=4200`
-
-Validation errors return `fieldErrors` alongside a readable `message`. Authentication and ownership errors do not disclose another user's data.
-
-## PVGIS production and battery model
-
-All PVGIS calls are made by the backend using the public European Commission PVGIS v5.3 API. The production summary uses `PVcalc` with the site's coordinates and peak capacity, 14% system losses, and optimal angles. The battery simulation uses the hourly `seriescalc` output for 2023 (8,760 hours). Missing PVGIS data is reported distinctly from upstream availability failures.
-
-PVGIS does not provide household electricity consumption. The app therefore bundles the provided Energiedatawijzer standard-profile CSV and imports it into SQLite at startup:
-
-- Source: [Energiedatawijzer standard profiles](https://energiedatawijzer.nl/onderwerpen/profielen/standaardprofielen/).
-- Profile: `E1A_AZI` consumption (`A`) and feed-in (`I`), version `1.00`, extracted from the official 2026 electricity profiles. Its 35,040 quarter-hour intervals cover calendar year 2026. The `AZI` variant is used because the estimate receives annual consumption only, not interval-meter readings.
-- Both `A` (afname/consumption) and `I` (invoeding/feed-in) factors and the bundled extract checksum/original totals are stored. Each direction is independently normalized to sum to 1; household demand uses only the `E1A_AZI_A` factors.
-- The advisor enters annual household use; that total is distributed over the intervals according to the normalized standard profile. PVGIS hourly energy is divided equally across four quarter-hours and aligned by chronological interval index, not ambiguous local clock labels around daylight-saving transitions.
-- The battery simulation applies direct solar use first, charges surplus up to the entered kWh capacity, then discharges into later deficits. It assumes 95% charge efficiency, 95% discharge efficiency, no power limit, and an initially empty battery. The reported self-used solar energy excludes storage losses and is bounded by both annual demand and PV production.
-- The battery estimate reports, for both scenarios, solar used directly, solar charged into the battery, energy delivered from the battery, total solar used on site, solar exported to the grid, grid imports, self-consumption percentage (share of production used on site), and self-sufficiency percentage (share of household use covered by solar). Exported energy is surplus PV not used directly or sent into the battery; charge/discharge losses and energy remaining in the battery at year-end are not counted as grid exports.
-
-These are planning estimates, not measured consumption or a guarantee of actual performance. The PVGIS production endpoint's monthly/yearly estimate and the 2023 hourly series used for battery simulation are distinct API outputs.
-
-## Database
-
-SQLite tables are initialized on startup:
-
-- `users`: normalized unique email and Argon2id password hash.
-- `sessions`: user relation, hashed session/CSRF tokens, creation and expiration timestamps.
-- `sites`: site details and indexed owner foreign key.
-- `standard_profiles`: the `E1A_AZI` profile identity, source URL/filename/hash, direction totals, application year, and calendar year.
-- `standard_profile_intervals`: ordered 15-minute factors for both directions, keyed by profile and interval index.
-
-The standard-profile seed is idempotent and transactional. Configure required `DATABASE_PATH` to select the SQLite file. The `.env.example` local path is `backend/solar.db`; the Docker command overrides it to `/app/data/solar.db`.
-
-## Validation
+From the repository root:
 
 ```powershell
 python -m pytest backend/tests
 python -m ruff check backend
-cd frontend
+Push-Location frontend
 npm test
 npm run build
+Pop-Location
 ```
 
-For the submission container requirement, run the Docker build and startup commands at the top of this README.
+The frontend build also runs the TypeScript project build/type check.
+
+## Project structure and how it works
+
+```text
+backend/
+  app/
+    routes/                 Authentication, site, production, and battery API routes
+    auth.py                 Passwords, cookie sessions, CSRF, and auth throttling
+    battery.py              Quarter-hour household/battery energy simulation
+    config.py               Environment-based application settings
+    database.py             SQLite engine, sessions, and startup initialization
+    models.py               SQLAlchemy database tables
+    pvgis.py                Server-side PVGIS requests and response validation
+    schemas.py              API input validation and serialization
+    seed_profiles.py        Validate and import the standard consumption profile
+  data/
+    standard-profile-2026.csv
+  tests/                    Backend API, database, configuration, and model tests
+frontend/
+  public/                   Local brand assets
+  src/
+    features/auth/          Registration and sign-in UI
+    features/sites/         Site list, site form, details, and estimates
+    api.ts                  Same-origin API client and request types
+    App.tsx                 Authentication state and page routing
+    styles/                 Application and brand styles
+  package.json              Frontend scripts and dependencies
+Dockerfile                  Builds the frontend and packages the backend
+.env.example                Local configuration template (copy to private .env)
+```
+
+### Request and data flow
+
+1. The React single-page app calls the FastAPI backend using same-origin `/api/...` requests. In local development, Vite proxies these requests; the Docker image serves the built frontend and API from one origin.
+2. FastAPI validates inputs, checks the advisor's session and CSRF token where needed, and scopes site operations to the signed-in advisor.
+3. Site and session records and the standard consumption profile are stored in SQLite. On startup, the backend creates tables and idempotently seeds the bundled profile.
+4. Production estimates call the European Commission's [PVGIS v5.3 API](https://re.jrc.ec.europa.eu/api/v5_3) from the backend. Requests use the site's latitude, longitude, and panel capacity, 14% system losses, and optimal angles.
+5. For battery estimates, the advisor provides annual household use and battery capacity. The backend distributes annual use across the normalized `E1A_AZI` consumption (`A`) factors, converts hourly PVGIS production to quarter-hour intervals, and calculates direct solar use, charging, discharging, grid imports, and exports for each scenario.
+
+The household profile is from the [Energiedatawijzer standard profiles](https://energiedatawijzer.nl/onderwerpen/profielen/standaardprofielen/): `E1A_AZI`, version `1.00`, for calendar year 2026. It contains 35,040 quarter-hour intervals. The `AZI` profile is used because the app accepts annual household use rather than interval-meter readings. Both the profile and PVGIS results are estimates; actual production and consumption vary with site conditions and household behavior.
