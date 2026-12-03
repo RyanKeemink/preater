@@ -48,11 +48,12 @@ async def _request(endpoint: str, params: dict[str, object]) -> dict[str, Any]:
     except httpx.RequestError as exc:
         raise PVGISUnavailable("PVGIS could not be reached") from exc
 
-    if (
-        response.status_code in PVGIS_NO_DATA_HTTP_STATUS_CODES
-        and "no data" in response.text.lower()
-    ):
-        raise PVGISNoData("PVGIS has no data for this location")
+    if response.status_code in PVGIS_NO_DATA_HTTP_STATUS_CODES:
+        error_text = response.text.lower()
+        if "no data" in error_text or "location over the sea" in error_text:
+            raise PVGISNoData(
+                "PVGIS has no usable data for this location; check the coordinates."
+            )
     if response.is_error:
         raise PVGISUnavailable("PVGIS returned an upstream error")
     try:

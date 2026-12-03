@@ -122,6 +122,32 @@ def test_pvgis_malformed_response_is_reported(monkeypatch):
         asyncio.run(get_production_estimate(site))
 
 
+def test_pvgis_location_over_sea_is_reported_as_no_data(monkeypatch):
+    class FakeResponse:
+        status_code = 400
+        text = '{"message":"Location over the sea. Please, select another location","status":400}'
+        is_error = True
+
+    class FakeClient:
+        def __init__(self, timeout):
+            self.timeout = timeout
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def get(self, *_args, **_kwargs):
+            return FakeResponse()
+
+    monkeypatch.setattr("app.pvgis.httpx.AsyncClient", FakeClient)
+    site = SimpleNamespace(latitude=0, longitude=0, peak_kwp=8.5)
+
+    with pytest.raises(PVGISNoData, match="check the coordinates"):
+        asyncio.run(get_production_estimate(site))
+
+
 def test_pvgis_timeout_is_reported(monkeypatch):
     class FakeClient:
         def __init__(self, timeout):
