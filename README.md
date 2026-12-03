@@ -69,10 +69,11 @@ All PVGIS calls are made by the backend using the public European Commission PVG
 PVGIS does not provide household electricity consumption. The app therefore bundles the provided Energiedatawijzer standard-profile CSV and imports it into SQLite at startup:
 
 - Source: [Energiedatawijzer standard profiles](https://energiedatawijzer.nl/onderwerpen/profielen/standaardprofielen/).
-- Profile: `E4A_21`, version `1.00`; declared application year 2025, while its 35,040 quarter-hour intervals start in calendar year 2026 and the final interval ends at the 2027-01-01 boundary. These are kept as separate metadata.
-- Both `A` (afname/consumption) and `I` (invoeding/feed-in) factors and the source checksum/original totals are stored. Each direction is independently normalized to sum to 1; household demand uses only the `A` factors.
+- Profile: `E1A_AZI` consumption (`A`) and feed-in (`I`), version `1.00`, extracted from the official 2026 electricity profiles. Its 35,040 quarter-hour intervals cover calendar year 2026. The `AZI` variant is used because the estimate receives annual consumption only, not interval-meter readings.
+- Both `A` (afname/consumption) and `I` (invoeding/feed-in) factors and the bundled extract checksum/original totals are stored. Each direction is independently normalized to sum to 1; household demand uses only the `E1A_AZI_A` factors.
 - The advisor enters annual household use; that total is distributed over the intervals according to the normalized standard profile. PVGIS hourly energy is divided equally across four quarter-hours and aligned by chronological interval index, not ambiguous local clock labels around daylight-saving transitions.
 - The battery simulation applies direct solar use first, charges surplus up to the entered kWh capacity, then discharges into later deficits. It assumes 95% charge efficiency, 95% discharge efficiency, no power limit, and an initially empty battery. The reported self-used solar energy excludes storage losses and is bounded by both annual demand and PV production.
+- The battery estimate reports, for both scenarios, solar used directly, solar charged into the battery, energy delivered from the battery, total solar used on site, solar exported to the grid, grid imports, self-consumption percentage (share of production used on site), and self-sufficiency percentage (share of household use covered by solar). Exported energy is surplus PV not used directly or sent into the battery; charge/discharge losses and energy remaining in the battery at year-end are not counted as grid exports.
 
 These are planning estimates, not measured consumption or a guarantee of actual performance. The PVGIS production endpoint's monthly/yearly estimate and the 2023 hourly series used for battery simulation are distinct API outputs.
 
@@ -83,7 +84,7 @@ SQLite tables are initialized on startup:
 - `users`: normalized unique email and Argon2id password hash.
 - `sessions`: user relation, hashed session/CSRF tokens, creation and expiration timestamps.
 - `sites`: site details and indexed owner foreign key.
-- `standard_profiles`: profile identity, source URL/filename/hash, direction totals, application year, and calendar year.
+- `standard_profiles`: the `E1A_AZI` profile identity, source URL/filename/hash, direction totals, application year, and calendar year.
 - `standard_profile_intervals`: ordered 15-minute factors for both directions, keyed by profile and interval index.
 
 The standard-profile seed is idempotent and transactional. Configure required `DATABASE_PATH` to select the SQLite file. The `.env.example` local path is `backend/solar.db`; the Docker command overrides it to `/app/data/solar.db`.

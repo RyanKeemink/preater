@@ -29,9 +29,13 @@ export type BatteryEstimate = {
 
 export type BatterySummary = {
   selfUsedKwh: number;
+  directSolarUsedKwh: number;
+  batteryChargedKwh: number;
+  batteryDischargedKwh: number;
   selfConsumptionPercent: number;
   selfSufficiencyPercent: number;
   gridImportKwh: number;
+  gridExportKwh: number;
 };
 
 let csrfToken = sessionStorage.getItem("solar_csrf_token");

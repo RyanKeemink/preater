@@ -49,7 +49,7 @@ async def battery_estimate(
     """
     site = _owned_site(db, site_id, context.user.id)
     profile = db.scalar(
-        select(StandardProfile).where(StandardProfile.profile_code == "E4A_21")
+        select(StandardProfile).where(StandardProfile.profile_code == "E1A_AZI")
     )
     if profile is None:
         raise HTTPException(status_code=503, detail="Household standard profile is unavailable")

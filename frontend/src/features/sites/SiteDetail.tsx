@@ -155,16 +155,51 @@ export function SiteDetail() {
         {batteryError && <p className="error-message" role="alert">{batteryError}</p>}
         {battery && (
           <div className="battery-results">
-            <div className="battery-result before">
-              <span>Without battery</span>
-              <strong>{Math.round(battery.withoutBattery.selfUsedKwh).toLocaleString()} kWh</strong>
-              <small>{battery.withoutBattery.selfSufficiencyPercent.toFixed(1)}% of household use covered</small>
-            </div>
-            <div className="battery-result after">
-              <span>With battery</span>
-              <strong>{Math.round(battery.withBattery.selfUsedKwh).toLocaleString()} kWh</strong>
-              <small>{battery.withBattery.selfSufficiencyPercent.toFixed(1)}% of household use covered</small>
-            </div>
+            {([
+              ["withoutBattery", "Without battery"],
+              ["withBattery", "With battery"],
+            ] as const).map(([scenario, label]) => {
+              const metrics = battery[scenario];
+              return (
+                <section className={`battery-result ${scenario}`} key={scenario} aria-label={label}>
+                  <h3>{label}</h3>
+                  <dl className="battery-metrics">
+                    <div>
+                      <dt>Solar used directly</dt>
+                      <dd>{Math.round(metrics.directSolarUsedKwh).toLocaleString()} kWh</dd>
+                    </div>
+                    <div>
+                      <dt>Charged into battery</dt>
+                      <dd>{Math.round(metrics.batteryChargedKwh).toLocaleString()} kWh</dd>
+                    </div>
+                    <div>
+                      <dt>Delivered from battery</dt>
+                      <dd>{Math.round(metrics.batteryDischargedKwh).toLocaleString()} kWh</dd>
+                    </div>
+                    <div>
+                      <dt>Total solar used on site</dt>
+                      <dd>{Math.round(metrics.selfUsedKwh).toLocaleString()} kWh</dd>
+                    </div>
+                    <div>
+                      <dt>Sent to grid</dt>
+                      <dd>{Math.round(metrics.gridExportKwh).toLocaleString()} kWh</dd>
+                    </div>
+                    <div>
+                      <dt>Imported from grid</dt>
+                      <dd>{Math.round(metrics.gridImportKwh).toLocaleString()} kWh</dd>
+                    </div>
+                    <div>
+                      <dt>Solar self-consumption</dt>
+                      <dd>{metrics.selfConsumptionPercent.toFixed(1)}%</dd>
+                    </div>
+                    <div>
+                      <dt>Household use covered</dt>
+                      <dd>{metrics.selfSufficiencyPercent.toFixed(1)}%</dd>
+                    </div>
+                  </dl>
+                </section>
+              );
+            })}
             <div className="battery-added">
               <span>Battery adds</span>
               <strong>+{Math.round(battery.batteryAddsKwh).toLocaleString()} kWh</strong>

@@ -14,7 +14,15 @@ def test_no_generation_means_no_self_use():
     )
     assert result["productionKwh"] == 0
     assert result["withoutBattery"]["selfUsedKwh"] == 0
+    assert result["withoutBattery"]["directSolarUsedKwh"] == 0
+    assert result["withoutBattery"]["batteryChargedKwh"] == 0
+    assert result["withoutBattery"]["batteryDischargedKwh"] == 0
+    assert result["withoutBattery"]["gridExportKwh"] == 0
     assert result["withBattery"]["selfUsedKwh"] == 0
+    assert result["withBattery"]["directSolarUsedKwh"] == 0
+    assert result["withBattery"]["batteryChargedKwh"] == 0
+    assert result["withBattery"]["batteryDischargedKwh"] == 0
+    assert result["withBattery"]["gridExportKwh"] == 0
 
 
 def test_battery_increases_self_use_with_capacity_and_efficiency_loss():
@@ -32,6 +40,27 @@ def test_battery_increases_self_use_with_capacity_and_efficiency_loss():
     assert result["withBattery"]["selfUsedKwh"] < 4
     assert result["withBattery"]["selfUsedKwh"] <= result["consumptionKwh"]
     assert result["withBattery"]["selfUsedKwh"] <= result["productionKwh"]
+    assert result["withoutBattery"]["gridExportKwh"] == pytest.approx(4)
+    assert result["withBattery"]["gridExportKwh"] < result["withoutBattery"]["gridExportKwh"]
+    assert result["withoutBattery"]["selfUsedKwh"] == pytest.approx(
+        result["withoutBattery"]["directSolarUsedKwh"]
+    )
+    assert result["withBattery"]["selfUsedKwh"] == pytest.approx(
+        result["withBattery"]["directSolarUsedKwh"]
+        + result["withBattery"]["batteryDischargedKwh"]
+    )
+    assert result["withBattery"]["batteryChargedKwh"] > 0
+    assert result["withBattery"]["batteryDischargedKwh"] > 0
+    assert result["productionKwh"] == pytest.approx(
+        result["withBattery"]["directSolarUsedKwh"]
+        + result["withBattery"]["batteryChargedKwh"]
+        + result["withBattery"]["gridExportKwh"]
+    )
+    assert result["consumptionKwh"] == pytest.approx(
+        result["withBattery"]["directSolarUsedKwh"]
+        + result["withBattery"]["batteryDischargedKwh"]
+        + result["withBattery"]["gridImportKwh"]
+    )
 
 
 def test_zero_capacity_matches_without_battery():
@@ -46,6 +75,11 @@ def test_zero_capacity_matches_without_battery():
     assert result["withBattery"]["selfUsedKwh"] == pytest.approx(
         result["withoutBattery"]["selfUsedKwh"]
     )
+    assert result["withBattery"]["gridExportKwh"] == pytest.approx(
+        result["withoutBattery"]["gridExportKwh"]
+    )
+    assert result["withBattery"]["batteryChargedKwh"] == pytest.approx(0)
+    assert result["withBattery"]["batteryDischargedKwh"] == pytest.approx(0)
 
 
 def test_battery_endpoint_returns_estimate_for_owned_site(client, monkeypatch):
@@ -72,8 +106,12 @@ def test_battery_endpoint_returns_estimate_for_owned_site(client, monkeypatch):
     assert result["consumptionKwh"] == pytest.approx(4_200)
     assert set(result["withoutBattery"]) == {
         "selfUsedKwh",
+        "directSolarUsedKwh",
+        "batteryChargedKwh",
+        "batteryDischargedKwh",
         "selfConsumptionPercent",
         "selfSufficiencyPercent",
         "gridImportKwh",
+        "gridExportKwh",
     }
     assert result["withBattery"]["selfUsedKwh"] >= result["withoutBattery"]["selfUsedKwh"]

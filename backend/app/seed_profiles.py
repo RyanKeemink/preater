@@ -36,7 +36,13 @@ from app.constants import (
 from app.models import StandardProfile, StandardProfileInterval
 
 PROFILE_PATH = Path(__file__).resolve().parents[1] / "data" / "standard-profile-2026.csv"
-SOURCE_URL = "https://energiedatawijzer.nl/onderwerpen/profielen/standaardprofielen/"
+SOURCE_URL = (
+    "https://energiedatawijzer.nl/app/uploads/Documenten/Profielen/Profielen/"
+    "Profielen-elektriciteit-2026-v1.01.zip"
+)
+SOURCE_FILENAME = "Standaardprofielen elektriciteit 2026 versie 1.00.csv"
+LEGACY_PROFILE_CODE = "E4A_21"
+LEGACY_PROFILE_VERSION = "1.00"
 
 
 def _read_source() -> tuple[dict[str, object], list[dict[str, object]]]:
@@ -127,7 +133,7 @@ def _read_source() -> tuple[dict[str, object], list[dict[str, object]]]:
         "application_year": application_year,
         "data_calendar_year": calendar_years.pop(),
         "source_url": SOURCE_URL,
-        "source_filename": PROFILE_PATH.name,
+        "source_filename": SOURCE_FILENAME,
         "source_hash": hashlib.sha256(content).hexdigest(),
         "afname_sum": float(afname_total),
         "invoeding_sum": float(invoeding_total),
@@ -153,6 +159,13 @@ def seed_standard_profile(db: OrmSession) -> None:
             StandardProfile.profile_version == metadata["profile_version"],
         )
     )
+    if profile is None and metadata["profile_code"] == "E1A_AZI":
+        profile = db.scalar(
+            select(StandardProfile).where(
+                StandardProfile.profile_code == LEGACY_PROFILE_CODE,
+                StandardProfile.profile_version == LEGACY_PROFILE_VERSION,
+            )
+        )
     if profile is not None:
         count = db.scalar(
             select(func.count())
