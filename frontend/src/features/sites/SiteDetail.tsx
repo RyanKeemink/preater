@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, type BatteryEstimate, type ProductionEstimate, type Site, type SiteInput } from "../../api";
+import { parseNumberInput } from "../../numberInput";
 import { SiteForm } from "./SiteForm";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -13,8 +14,8 @@ export function SiteDetail() {
   const [production, setProduction] = useState<ProductionEstimate | null>(null);
   const [pageError, setPageError] = useState("");
   const [editing, setEditing] = useState(false);
-  const [capacity, setCapacity] = useState(0);
-  const [annualUse, setAnnualUse] = useState(0);
+  const [capacity, setCapacity] = useState("");
+  const [annualUse, setAnnualUse] = useState("");
   const [battery, setBattery] = useState<BatteryEstimate | null>(null);
   const [batteryError, setBatteryError] = useState("");
   const [batteryLoading, setBatteryLoading] = useState(false);
@@ -37,10 +38,17 @@ export function SiteDetail() {
   }, [siteId]);
 
   async function refreshBattery() {
+    const capacityKwh = parseNumberInput(capacity);
+    const annualUseKwh = parseNumberInput(annualUse);
+    if (capacityKwh === null || annualUseKwh === null) {
+      setBatteryError("Enter a valid battery capacity and annual household use.");
+      return;
+    }
+
     setBatteryLoading(true);
     setBatteryError("");
     try {
-      setBattery(await api.battery(siteId, capacity, annualUse));
+      setBattery(await api.battery(siteId, capacityKwh, annualUseKwh));
     } catch (caught) {
       setBatteryError(caught instanceof Error ? caught.message : "Unable to calculate battery estimate");
     } finally {
@@ -141,12 +149,12 @@ export function SiteDetail() {
           <label>
             Battery capacity (kWh)
             <input type="number" min="0" max="1000" step="any" value={capacity}
-              onChange={(event) => setCapacity(Number(event.target.value))} required />
+              onChange={(event) => setCapacity(event.target.value)} required />
           </label>
           <label>
             Household use per year (kWh)
             <input type="number" min="1" max="100000" step="any" value={annualUse}
-              onChange={(event) => setAnnualUse(Number(event.target.value))} required />
+              onChange={(event) => setAnnualUse(event.target.value)} required />
           </label>
           <button type="submit" className="button button-primary" disabled={batteryLoading}>
             {batteryLoading ? "Calculating…" : "Calculate"}

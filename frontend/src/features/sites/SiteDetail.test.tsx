@@ -59,9 +59,16 @@ describe("SiteDetail battery estimate", () => {
     );
 
     await screen.findByRole("heading", { name: "Client" });
+    fireEvent.change(screen.getByLabelText("Battery capacity (kWh)"), {
+      target: { value: "0" },
+    });
+    fireEvent.change(screen.getByLabelText("Household use per year (kWh)"), {
+      target: { value: "1000" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Calculate" }));
 
     const withoutBattery = await screen.findByRole("region", { name: "Without battery" });
+    expect(api.battery).toHaveBeenCalledWith(1, 0, 1000);
     const withBattery = screen.getByRole("region", { name: "With battery" });
     expect(within(withoutBattery).getAllByText("120 kWh")).toHaveLength(2);
     expect(within(withoutBattery).getByText("380 kWh")).toBeInTheDocument();

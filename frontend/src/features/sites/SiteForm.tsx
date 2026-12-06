@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { ApiError, Site, SiteInput } from "../../api";
+import { parseNumberInput } from "../../numberInput";
 
 type Props = {
   initial?: Site;
@@ -8,22 +9,39 @@ type Props = {
   onCancel?: () => void;
 };
 
-const emptyValues: SiteInput = {
+type NumericSiteField = "latitude" | "longitude" | "roofAreaM2" | "peakKwp";
+
+type SiteFormValues = Omit<SiteInput, NumericSiteField> & Record<NumericSiteField, string>;
+
+const emptyValues: SiteFormValues = {
   clientName: "",
   address: "",
-  latitude: 0,
-  longitude: 0,
-  roofAreaM2: null,
-  peakKwp: 0,
+  latitude: "",
+  longitude: "",
+  roofAreaM2: "",
+  peakKwp: "",
 };
 
+function formValuesFromSite(site?: Site): SiteFormValues {
+  if (!site) return { ...emptyValues };
+
+  return {
+    clientName: site.clientName,
+    address: site.address,
+    latitude: String(site.latitude),
+    longitude: String(site.longitude),
+    roofAreaM2: site.roofAreaM2 === null ? "" : String(site.roofAreaM2),
+    peakKwp: String(site.peakKwp),
+  };
+}
+
 export function SiteForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
-  const [values, setValues] = useState<SiteInput>(initial ?? emptyValues);
+  const [values, setValues] = useState<SiteFormValues>(() => formValuesFromSite(initial));
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  function update<K extends keyof SiteInput>(key: K, value: SiteInput[K]) {
+  function update<K extends keyof SiteFormValues>(key: K, value: SiteFormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
     setFieldErrors((current) => ({ ...current, [key]: "" }));
   }
@@ -31,9 +49,39 @@ export function SiteForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+
+    const latitude = parseNumberInput(values.latitude);
+    const longitude = parseNumberInput(values.longitude);
+    const roofAreaM2 = parseNumberInput(values.roofAreaM2);
+    const peakKwp = parseNumberInput(values.peakKwp);
+    if (
+      latitude === null ||
+      longitude === null ||
+      peakKwp === null ||
+      (values.roofAreaM2.trim() !== "" && roofAreaM2 === null)
+    ) {
+      const invalidFields: Record<string, string> = {};
+      if (latitude === null) invalidFields.latitude = "Enter a valid latitude.";
+      if (longitude === null) invalidFields.longitude = "Enter a valid longitude.";
+      if (peakKwp === null) invalidFields.peakKwp = "Enter a valid panel capacity.";
+      if (values.roofAreaM2.trim() !== "" && roofAreaM2 === null) {
+        invalidFields.roofAreaM2 = "Enter a valid roof area.";
+      }
+      setFieldErrors((current) => ({ ...current, ...invalidFields }));
+      setError("Please correct the highlighted fields.");
+      return;
+    }
+
     setBusy(true);
     try {
-      await onSubmit(values);
+      await onSubmit({
+        clientName: values.clientName,
+        address: values.address,
+        latitude,
+        longitude,
+        roofAreaM2,
+        peakKwp,
+      });
     } catch (caught) {
       const apiError = caught as ApiError;
       setError(apiError.message || "Unable to save this site");
@@ -76,7 +124,7 @@ export function SiteForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
             min="-90"
             max="90"
             value={values.latitude}
-            onChange={(event) => update("latitude", Number(event.target.value))}
+            onChange={(event) => update("latitude", event.target.value)}
             required
             aria-invalid={Boolean(fieldErrors.latitude)}
           />
@@ -90,7 +138,7 @@ export function SiteForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
             min="-180"
             max="180"
             value={values.longitude}
-            onChange={(event) => update("longitude", Number(event.target.value))}
+            onChange={(event) => update("longitude", event.target.value)}
             required
             aria-invalid={Boolean(fieldErrors.longitude)}
           />
@@ -102,10 +150,8 @@ export function SiteForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
             type="number"
             step="any"
             min="0.01"
-            value={values.roofAreaM2 ?? ""}
-            onChange={(event) =>
-              update("roofAreaM2", event.target.value ? Number(event.target.value) : null)
-            }
+            value={values.roofAreaM2}
+            onChange={(event) => update("roofAreaM2", event.target.value)}
             aria-invalid={Boolean(fieldErrors.roofAreaM2)}
           />
           {fieldErrors.roofAreaM2 && (
@@ -119,7 +165,7 @@ export function SiteForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
             step="any"
             min="0.01"
             value={values.peakKwp}
-            onChange={(event) => update("peakKwp", Number(event.target.value))}
+            onChange={(event) => update("peakKwp", event.target.value)}
             required
             aria-invalid={Boolean(fieldErrors.peakKwp)}
           />
